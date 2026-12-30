@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingLeft="20dp"
+        android:paddingTop="8dp"
+        android:paddingRight="20dp"
+        android:paddingBottom="8dp">
+
+        <Button
+            android:id="@+id/btnAlarmEditTime"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:backgroundTint="#FF394150"
+            android:text="07:00"
+            android:textColor="#FFFFFFFF"
+            android:textSize="34sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="라벨 (선택)"
+            android:textSize="13sp" />
+
+        <EditText
+            android:id="@+id/etAlarmLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="예: 평일 출근, 주말"
+            android:inputType="text"
+            android:maxLength="24"
+            android:maxLines="1" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="반복 요일 — 하나도 고르지 않으면 1회성(한 번 울린 뒤 자동 OFF)"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnPresetDaily"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:paddingLeft="2dp"
+                android:paddingRight="2dp"
+                android:text="매일"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnPresetWeekdays"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:paddingLeft="2dp"
+                android:paddingRight="2dp"
+                android:text="평일"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnPresetWeekends"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:paddingLeft="2dp"
+                android:paddingRight="2dp"
+                android:text="주말"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnPresetOnce"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minWidth="0dp"
+                android:paddingLeft="2dp"
+                android:paddingRight="2dp"
+                android:text="1회성"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/layoutEditDays"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+
+            <CheckBox
+                android:id="@+id/cbEditMon"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="월" />
+
+            <CheckBox
+                android:id="@+id/cbEditTue"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="화" />
+
+            <CheckBox
+                android:id="@+id/cbEditWed"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="수" />
+
+            <CheckBox
+                android:id="@+id/cbEditThu"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="목" />
+
+            <CheckBox
+                android:id="@+id/cbEditFri"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="금" />
+
+            <CheckBox
+                android:id="@+id/cbEditSat"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="토" />
+
+            <CheckBox
+                android:id="@+id/cbEditSun"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="일" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvAlarmEditRepeat"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="반복: 매일"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="기상 창 길이 (얼마나 일찍 깨울 수 있는가 · 5~60분)"
+            android:textSize="13sp" />
+
+        <Spinner
+            android:id="@+id/spEditWindow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp" />
+
+        <TextView
+            android:id="@+id/tvAlarmEditWindowNote"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text=""
+            android:textSize="12sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="민감도 (낮음 = 임계 높음·지속 김 / 높음 = 임계 낮음·지속 짧음)"
+            android:textSize="13sp" />
+
+        <RadioGroup
+            android:id="@+id/rgEditSensitivity"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <RadioButton
+                android:id="@+id/rbEditSensLow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="낮음" />
+
+            <RadioButton
+                android:id="@+id/rbEditSensNormal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="보통" />
+
+            <RadioButton
+                android:id="@+id/rbEditSensHigh"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="높음" />
+        </RadioGroup>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="스누즈 길이"
+            android:textSize="13sp" />
+
+        <RadioGroup
+            android:id="@+id/rgEditSnooze"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <RadioButton
+                android:id="@+id/rbEditSnooze5"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="5분" />
+
+            <RadioButton
+                android:id="@+id/rbEditSnooze10"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="10분" />
+        </RadioGroup>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="이 알람 출력 방식 (알람마다 따로)"
+            android:textSize="13sp" />
+
+        <RadioGroup
+            android:id="@+id/rgEditOutputMode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <RadioButton
+                android:id="@+id/rbEditModeSound"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="48dp"
+                android:text="소리"
+                android:textSize="15sp" />
+
+            <RadioButton
+                android:id="@+id/rbEditModeVibrate"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="48dp"
+                android:text="진동"
+                android:textSize="15sp" />
+
+            <RadioButton
+                android:id="@+id/rbEditModeBoth"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="48dp"
+                android:text="둘 다"
+                android:textSize="15sp" />
+        </RadioGroup>
+
+        <TextView
+            android:id="@+id/tvAlarmEditOutputNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="둘 다: 알람 소리와 진동이 함께 울립니다."
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tvAlarmEditSound"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="알람 소리: 기본 알람음"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnAlarmEditSound"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="알람 소리 선택 (시스템 알람음 / 내 음악 파일)" />
+    </LinearLayout>
+</ScrollView>

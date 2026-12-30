@@ -1,0 +1,792 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  v9.0: 메인 화면을 2탭으로 정리 — `알람`(홈, 기본) / `설정 · 권한`.
+  사용자 요청: "알람 탭에는 알람 부분만 두고 나머진 권한 설정 탭만들어서 넣자 진단 테스트 부분은 그쪽으로 빼고"
+   - 탭 1 `알람`(containerAlarmTab): 1줄 경고 배너(필요할 때만) · 다음 알람 한 줄 · `+ 알람 추가` ·
+     알람 카드 목록 · 기본 출력 방식 — 알람 외의 것은 두지 않는다.
+   - 탭 2 `설정 · 권한`(containerSettingsTab): 권한 · R10 연결 · 헬스/Health Connect · 링 이력 동기화 ·
+     알람 연결 동작 · 현재 상태 · 맨 아래 접힌 `진단 · 테스트`(containerDiagnostics, 기본 gone).
+  탭 전환은 MainActivity 가 두 컨테이너의 visibility 만 바꾼다 → 진행 중인 감시·테스트 코루틴과
+  입력·결과 표시가 그대로 유지된다. v8.7~v8.9 의 기존 뷰 ID 는 전부 그대로 두어
+  MainActivity 의 findViewById 와 1:1 로 맞는다(새 ID: tvAlarmTabWarning · tvNextAlarm ·
+  tvDiagnosticsHeader · tvDiagnosticsSummary · containerSettingsTab · containerDiagnostics).
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootMain"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?android:attr/colorBackground"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="16dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginRight="16dp"
+        android:text="콜미 R10 스마트 알람"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <!-- v9.0: 2탭 (알람 = 홈·기본 / 설정 · 권한) -->
+    <com.google.android.material.tabs.TabLayout
+        android:id="@+id/tabLayoutMain"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        app:tabGravity="fill"
+        app:tabIndicatorColor="?attr/colorPrimary"
+        app:tabIndicatorHeight="3dp"
+        app:tabMode="fixed"
+        app:tabSelectedTextColor="?attr/colorPrimary"
+        app:tabTextColor="?android:attr/textColorSecondary">
+
+        <com.google.android.material.tabs.TabItem
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="알람" />
+
+        <com.google.android.material.tabs.TabItem
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="설정 · 권한" />
+    </com.google.android.material.tabs.TabLayout>
+
+    <ScrollView
+        android:id="@+id/rootScroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingLeft="16dp"
+            android:paddingTop="4dp"
+            android:paddingRight="16dp"
+            android:paddingBottom="16dp">
+
+            <!-- ============================================================ -->
+            <!-- 탭 1: 알람 (홈 · 기본) — 알람만                              -->
+            <!-- ============================================================ -->
+            <LinearLayout
+                android:id="@+id/containerAlarmTab"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- v9.0: 1줄 경고 배너 — 권한 부족 · R10 주소 없음 · RAW 스트림 경고일 때만 VISIBLE. 누르면 `설정 · 권한` 탭으로 이동 -->
+                <TextView
+                    android:id="@+id/tvAlarmTabWarning"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="#33FFB300"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:padding="10dp"
+                    android:text=""
+                    android:textColor="#FFFFB74D"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <!-- v9.0: 다음 알람 한 줄 요약 -->
+                <TextView
+                    android:id="@+id/tvNextAlarm"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="다음 알람: 확인 중…"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btnAddAlarm"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="+ 알람 추가" />
+
+                <!-- 알람 카드 목록 -->
+                <LinearLayout
+                    android:id="@+id/layoutAlarmList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="알람 카드를 누르면 편집(시각·요일·라벨·기상 창·민감도·스누즈·출력 방식·소리·삭제), 오른쪽 스위치로 개별 ON/OFF. 카드 오른쪽 배지가 그 알람의 출력 방식(소리 / 진동 / 둘 다)입니다. 요일을 하나도 고르지 않으면 1회성 알람이 됩니다."
+                    android:textSize="12sp" />
+
+                <!-- 기본 출력 방식 (새 알람의 기본값) -->
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="기본 출력 방식 — 새 알람의 기본값 (알람마다 카드 배지·편집 화면에서 따로 고름 · 자기 출력 방식을 저장하지 않은 이전 알람도 이 값을 따름)"
+                    android:textSize="13sp" />
+
+                <RadioGroup
+                    android:id="@+id/rgAlarmOutputMode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:orientation="horizontal">
+
+                    <RadioButton
+                        android:id="@+id/rbAlarmModeSound"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="48dp"
+                        android:text="소리"
+                        android:textSize="15sp" />
+
+                    <RadioButton
+                        android:id="@+id/rbAlarmModeVibrate"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="48dp"
+                        android:text="진동"
+                        android:textSize="15sp" />
+
+                    <RadioButton
+                        android:id="@+id/rbAlarmModeBoth"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:minHeight="48dp"
+                        android:text="둘 다"
+                        android:textSize="15sp" />
+                </RadioGroup>
+
+                <TextView
+                    android:id="@+id/tvAlarmOutputModeNote"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="새 알람 기본값: 둘 다 — 소리와 진동이 함께 울립니다."
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- ============================================================ -->
+            <!-- 탭 2: 설정 · 권한 — 권한 · R10 · 헬스 · 이력 · 연결 동작 · 현재 상태 · 진단(접힘) -->
+            <!-- ============================================================ -->
+            <LinearLayout
+                android:id="@+id/containerSettingsTab"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="권한 · R10 연결 · 헬스/Health Connect · 링 이력 동기화 · 알람 연결 동작을 모아 둔 탭입니다. 테스트와 진단은 맨 아래 '진단 · 테스트'를 펼치면 나옵니다. 탭을 오가도 진행 중인 감시·테스트는 계속됩니다."
+                    android:textSize="12sp" />
+
+                <!-- 1. 권한 / 배터리 -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="1. 권한 · 배터리 최적화 예외"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvPermissionStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="권한: 확인 중…"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btnGrantPermissions"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="권한 요청 (근처 기기 · 알림)" />
+
+                <TextView
+                    android:id="@+id/tvBatteryStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="배터리 최적화 예외: 확인 중…"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btnBattery"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="배터리 최적화 예외 설정 열기" />
+
+                <Button
+                    android:id="@+id/btnSmartAlarmPermission"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="정확한 알람 · 전체 화면 권한 확인" />
+
+                <!-- v8.1: Android 14+ 전체 화면 알림 권한이 꺼져 있을 때만 보이는 강조 경고 -->
+                <TextView
+                    android:id="@+id/tvFullScreenIntentWarning"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="#33FF5252"
+                    android:padding="10dp"
+                    android:text="⚠ 전체 화면 알림이 꺼져 있습니다 — 잠금 화면에서 알람 화면이 바로 뜨지 않을 수 있습니다. (소리·진동은 정각에 울립니다)"
+                    android:textColor="#FFFF8A80"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <Button
+                    android:id="@+id/btnAllowFullScreenIntent"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="전체 화면 알림 허용하기"
+                    android:visibility="gone" />
+
+                <!-- 2. R10 선택 -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="2. 콜미 R10 연결 (단일 연결 — QRing 앱은 종료하세요)"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvSelectedRing"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="선택된 R10: 없음"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btnScan"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="R10 스캔 (10초)" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="R10은 광고를 거의 하지 않아 스캔에 안 잡힐 수 있습니다. 그 때는 QRing 앱이나 폰 블루투스 설정에서 주소(MAC)를 확인해 아래에 직접 입력하세요."
+                    android:textSize="12sp" />
+
+                <LinearLayout
+                    android:id="@+id/layoutScanResults"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:orientation="vertical" />
+
+                <EditText
+                    android:id="@+id/etManualAddress"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:fontFamily="monospace"
+                    android:hint="AA:BB:CC:DD:EE:FF"
+                    android:inputType="textNoSuggestions|textCapCharacters" />
+
+                <Button
+                    android:id="@+id/btnSaveAddress"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="MAC 주소 저장" />
+
+                <!-- 3. 배터리 · 헬스 데이터 -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="3. 배터리 · 헬스 데이터 (QRing 없이 읽기)"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvRingBattery"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="배터리: 아직 읽지 않음"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvHealthValues"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="심박: - · SpO2: - · 오늘 걸음: -"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btnReadHealthNow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="지금 R10에서 배터리 · 헬스 읽기 (1회)" />
+
+                <TextView
+                    android:id="@+id/tvHealthReadResult"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="연결 시도 → 배터리 → 걸음 → 심박 → SpO2 순서로 읽습니다 (약 1~2분)."
+                    android:textSize="12sp" />
+
+                <Switch
+                    android:id="@+id/switchHealthBattery"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="감시 중 배터리 % 읽기 (기본 ON)" />
+
+                <Switch
+                    android:id="@+id/switchHealthHr"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="추적 중 심박 측정 (기본 ON · 측정 중 링 LED 켜짐)" />
+
+                <Switch
+                    android:id="@+id/switchHealthSpo2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="추적 중 SpO2 측정 (기본 ON · 측정 중 링 LED 켜짐)" />
+
+                <Switch
+                    android:id="@+id/switchHealthSteps"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="추적 중 오늘 걸음 읽기 (기본 ON)" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="스마트 알람 감시 중에는 배터리와 실시간 심박만 읽습니다. 읽은 심박·SpO2·걸음은 Health Connect가 켜져 있으면 삼성 헬스로도 넘어갑니다."
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="Health Connect (→ 삼성 헬스)"
+                    android:textStyle="bold" />
+
+                <Switch
+                    android:id="@+id/switchHealthConnect"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="읽은 헬스 데이터를 Health Connect에 기록 (기본 ON)" />
+
+                <TextView
+                    android:id="@+id/tvHcStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Health Connect: 확인 중…"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btnHcPermissions"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Health Connect 권한 요청 (심박 · SpO2 · 걸음 · 수면 · HRV · 체온)" />
+
+                <Button
+                    android:id="@+id/btnHcRefresh"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Health Connect 상태 새로고침" />
+
+                <TextView
+                    android:id="@+id/tvHcResult"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="권한을 허용한 뒤 위의 '지금 읽기'를 누르면 실제 측정값이 Health Connect(삼성 헬스)에 기록됩니다."
+                    android:textSize="12sp" />
+
+                <!-- 3-1. 링 저장 이력 동기화 -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="3-1. 링 저장 이력 동기화 (수면 · HRV · 체온 · SpO2 · 심박)"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="R10에 저장된 수면 단계 · HRV · 수면 중 체온 · SpO2 이력 · 심박 이력을 링에서 직접 읽어 Health Connect(삼성 헬스)로 넘깁니다. 감시·테스트 중이 아닐 때만 누르세요(약 40~60초)."
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/btnSyncHistory"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="링 이력 동기화 (수면 · HRV · 체온 · SpO2 · 심박)" />
+
+                <TextView
+                    android:id="@+id/tvHistoryResult"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="수면 → 체온 → SpO2 이력 → HRV → 심박 이력 순서로 하나씩 읽습니다. 첫 응답 바이트(hex)가 로그에 찍히니, 값이 이상하면 로그 화면에서 복사해 보내 주세요."
+                    android:textSize="12sp" />
+
+                <Switch
+                    android:id="@+id/switchHistorySleep"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="수면 이력 → SleepSessionRecord (단계 포함, 기본 ON)" />
+
+                <Switch
+                    android:id="@+id/switchHistoryHrv"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="HRV 이력 → HeartRateVariabilityRmssdRecord (기본 ON)" />
+
+                <Switch
+                    android:id="@+id/switchHistoryTemp"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="체온 이력 → BodyTemperatureRecord (기본 ON)" />
+
+                <Switch
+                    android:id="@+id/switchHistorySpo2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="SpO2 이력 → OxygenSaturationRecord (기본 ON)" />
+
+                <Switch
+                    android:id="@+id/switchHistoryHr"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="심박 이력 → HeartRateRecord (기본 ON)" />
+
+                <!-- v8.9: 밤사이 0x16 심박 로그 기록 간격 선택기 (5분 / 10분 / 30분 / 링 값 유지 — 기본 5분) -->
+                <TextView
+                    android:id="@+id/tvHrLogIntervalLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="밤사이 심박 기록 간격 (0x16)"
+                    android:textSize="13sp" />
+
+                <Spinner
+                    android:id="@+id/spHrLogInterval"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp" />
+
+                <TextView
+                    android:id="@+id/tvHrLogIntervalNote"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="기본 5분 · 5분 = 하루 288개 · 10분 = 144개 · 30분 = 48개 / 다음 링 연결·동기화 때 반영"
+                    android:textSize="12sp" />
+
+                <Switch
+                    android:id="@+id/switchAutoHistorySync"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="기상 완료 시 자동 이력 동기화 (기본 ON)" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="실제 알람에서 '기상 완료'를 누르면 위 항목(수면 · HRV · 체온 · SpO2 · 심박 이력)과 오늘 걸음을 한 번에 자동 동기화합니다(전체 90초 제한). 테스트 화면의 '기상 완료'는 이 동기화를 실행하지 않습니다."
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Big Data 채널(de5bf728…)로 수면(0x27)·체온(0x25)·SpO2(0x2A)를, 일반 채널로 HRV(0x39)·심박(0x15) 이력을 읽습니다. 범위를 벗어난 값(심박 25~250, SpO2 70~100%, 체온 30~42°C, HRV 1~200ms)은 버리고, 같은 기록은 clientRecordId로 덮어써 다시 동기화해도 중복이 생기지 않습니다."
+                    android:textSize="11sp" />
+
+                <!-- 4. 알람 연결 동작 (모든 알람 공통) -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="4. 알람 연결 동작 (모든 알람 공통)"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="R10 연결 시점 (BLE 배터리 절약)"
+                    android:textSize="13sp" />
+
+                <Switch
+                    android:id="@+id/switchWindowOnly"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="기상 창에서만 R10 연결 (기본 ON)" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="ON = 기상 창 [목표 - 창 길이, 목표] 안에서만 R10에 연결해 링 배터리를 아끼고, OFF = 밤새 R10 연결을 유지해 창 시작 전 구간의 기준선(심박·움직임)을 쌓습니다."
+                    android:textSize="12sp" />
+
+                <CheckBox
+                    android:id="@+id/cbHrWithRaw"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:minHeight="48dp"
+                    android:text="심박수도 같이 보기 (기본 ON)" />
+
+                <TextView
+                    android:id="@+id/tvRawStreamNote"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="지금: 심박 켜짐 — RAW 스트림 OFF(기본)라 기존 0xA1 0x03 단발 폴링으로 움직임을 읽고, 기상 창 안에서 2분마다 0x69 심박을 측정합니다 (v8.5 동작). RAW 스트림은 '설정 · 권한' 탭 맨 아래 '진단 · 테스트'에서 켤 수 있습니다."
+                    android:textSize="12sp" />
+
+                <!-- 5. 현재 상태 -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="5. 현재 상태"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="대기 중"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tvSmartAlarmStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="다음 알람: 확인 중…"
+                    android:textSize="13sp" />
+
+                <!-- v8.6: RAW 스트림 정지 실패·링 멈춤 경고 -->
+                <TextView
+                    android:id="@+id/tvRawWedgeNotice"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="#33FF5252"
+                    android:padding="10dp"
+                    android:text=""
+                    android:textColor="#FFFF8A80"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <!-- ============================================================ -->
+                <!-- v9.0: 진단 · 테스트 — 접히는 섹션 (기본 접힘)                 -->
+                <!-- ============================================================ -->
+                <TextView
+                    android:id="@+id/tvDiagnosticsHeader"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:background="@drawable/bg_alarm_card"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingLeft="14dp"
+                    android:paddingTop="12dp"
+                    android:paddingRight="14dp"
+                    android:paddingBottom="12dp"
+                    android:text="진단 · 테스트  ▸ 펼치기"
+                    android:textColor="#FF111827"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvDiagnosticsSummary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="알람 화면·소리 테스트 · 진단 · RAW 스트림(실험적 · 기본 OFF) · 로그 보기 — 눌러서 펼치기"
+                    android:textSize="12sp" />
+
+                <LinearLayout
+                    android:id="@+id/containerDiagnostics"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <!-- 알람 화면 · 소리 테스트 -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="알람 화면 · 소리 테스트"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvAlarmSound"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="테스트 소리: 기본 알람음"
+                        android:textSize="13sp" />
+
+                    <Button
+                        android:id="@+id/btnAlarmPreview"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="알람 화면 미리보기 (바로 열기)" />
+
+                    <Button
+                        android:id="@+id/btnAlarmSoundTest"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="알람 소리 테스트 (10초 후)" />
+
+                    <TextView
+                        android:id="@+id/tvAlarmTestResult"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="미리보기 = 지금 바로 실제 알람 화면(가장 가까운 활성 알람의 소리와 그 알람의 출력 방식(소리 / 진동 / 둘 다) · 45초 페이드인 · 작은 스누즈 버튼 · 밀어서 기상 완료). 알람이 없으면 전역 기본값을 씁니다. 테스트 중 스누즈를 누르면 10초 뒤 다시 울리고, 슬라이드를 밀어 기상 완료하면 알람 출력만 끄고 닫습니다. 10초 후 테스트는 화면을 잠가 두면 잠금화면 전체 화면 표시까지 확인할 수 있습니다. (v8.1: 잠금·화면 꺼짐 상태에서도 소리·진동은 알람 서비스가 정각에 바로 울립니다)"
+                        android:textSize="12sp" />
+
+                    <!-- 진단 -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="진단"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnPollTest"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="60초 폴링 테스트" />
+
+                    <TextView
+                        android:id="@+id/tvTestResult"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="폴링 테스트 결과가 여기에 표시됩니다."
+                        android:textSize="12sp" />
+
+                    <!-- v8.5: 빠른 원시 진단 — 0xA1 0x03 원본 hex + 0x1E→0x9E 심박 회신을 설치 직후 바로 확인 -->
+                    <Button
+                        android:id="@+id/btnQuickSensorDiag"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="빠른 원시 진단 (가속도 8초 + 심박 35초)" />
+
+                    <TextView
+                        android:id="@+id/tvQuickDiagResult"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="R10에 한 번 연결해 0xA1 0x03 원본 패킷(첫 2개 hex)과 0x1E 조회 → 0x9E 회신 심박을 바로 확인합니다(연결 20~40초 + 약 45초 · 밤까지 기다리지 않고 설치 직후 확인용)."
+                        android:textSize="12sp" />
+
+                    <!-- v8.6: RAW 스트림 10초 테스트 — A1 04 04 뒤 값이 실제로 변하는지 책상에서 확인 -->
+                    <Button
+                        android:id="@+id/btnRawStreamTest"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="RAW 스트림 10초 테스트" />
+
+                    <TextView
+                        android:id="@+id/tvRawStreamTestResult"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="A1 04 04 RAW 스트림을 10초 켜서 샘플 수 · σ3축 · 고유 개수와 A1 01/02/03/05 각각의 첫 원본 hex를 보여 주고, 끝나면 재부팅(08 01)으로 best-effort 정지합니다. ⚠ 2026-12-28 이 R10에서 이 테스트 뒤 링이 GATT 147로 멈췄습니다 — 충전기에 잠깐 올렸다 떼야 풀립니다."
+                        android:textSize="12sp" />
+
+                    <!-- 실험적 기능 — RAW 스트림 (v8.7: 기본 OFF · v9.0: 설정 · 권한 > 진단 · 테스트 안) -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="실험적 기능 — RAW 스트림"
+                        android:textStyle="bold" />
+
+                    <Switch
+                        android:id="@+id/switchRawStream"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="실험적: RAW 스트림 (실시간 움직임) 사용" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="#33FFB300"
+                        android:padding="8dp"
+                        android:text="⚠ 2026-12-28 이 R10에서 확인됨: RAW 스트림(A1 04 04)을 쓰면 링이 멈춰 GATT 상태 147로 연결이 안 되고, 충전기에 잠깐 올렸다 떼기 전까지 풀리지 않습니다. 그래서 v8.7부터 기본 OFF입니다. OFF = 0xA1 0x03 단발 폴링 + 0x69 심박(창 안 2분 주기) — 둘 다 2026-12-28 실기에서 정상 동작(가속도 샘플 23개·σ3축 10.242 · 심박 77/79/77/77 bpm)했습니다."
+                        android:textColor="#FFFFB74D"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tvRawStreamStateNote"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="지금: RAW 스트림 OFF (기본) — 0xA1 0x03 단발 폴링 + 0x69 심박(창 안 2분 주기)을 씁니다. 둘 다 정상 동작이 확인된 경로입니다."
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="RAW 스트림을 켜면: 기상 창 안에서만 A1 04 04를 켜고, 창이 끝나면 재부팅(08 01)으로 best-effort 정지합니다. 창 시작에 0x69 심박을 1회(최대 35초) 측정한 뒤 RAW를 켜며 RAW 중에는 0x69를 시작하지 않습니다. 시작 실패·6초 무응답·30초 무음·연결 끊김이면 남은 창은 단발 폴링으로 폴백합니다."
+                        android:textSize="12sp" />
+
+                    <!-- 최근 기상 검증 -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="최근 기상 검증 (기상 완료 뒤 R10 수면 이력 0x27과 대조)"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvWakeVerification"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="최근 기상 검증: 없음"
+                        android:textSize="13sp" />
+
+                    <Button
+                        android:id="@+id/btnOpenLog"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:layout_marginBottom="8dp"
+                        android:text="로그 보기" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

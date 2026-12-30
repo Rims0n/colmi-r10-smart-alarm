@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FF0B0F14"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <!-- v7: 테스트 모드에서만 보이는 배지 -->
+    <TextView
+        android:id="@+id/tvAlarmTestBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="#33FFB300"
+        android:paddingLeft="12dp"
+        android:paddingTop="4dp"
+        android:paddingRight="12dp"
+        android:paddingBottom="4dp"
+        android:text="[테스트] · 스누즈 누르면 10초 후 다시 울림"
+        android:textColor="#FFFFD166"
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/tvAlarmLabel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:gravity="center"
+        android:text="콜미 R10 스마트 알람"
+        android:textColor="#FF8AB4F8"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/tvAlarmClock"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:fontFamily="sans-serif-light"
+        android:text="06:25"
+        android:textColor="#FFFFFFFF"
+        android:textSize="76sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvAlarmReason"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center"
+        android:text="목표 시각 기상"
+        android:textColor="#FFFFFFFF"
+        android:textSize="24sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvAlarmDetail"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center"
+        android:lineSpacingExtra="4dp"
+        android:text=""
+        android:textColor="#FFB8C4D6"
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/tvAlarmSound"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="알람 소리: 기본 알람음 · 45초 동안 점점 커짐"
+        android:textColor="#FF6C7A8C"
+        android:textSize="12sp" />
+
+    <Space
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <!-- v8: 작고 낮은 알약형 스누즈 버튼 — 폰을 집다가 실수로 눌릴 확률을 줄임 (한 번 탭으로 바로 스누즈) -->
+    <Button
+        android:id="@+id/btnAlarmSnooze"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="wrap_content"
+        android:layout_height="40dp"
+        android:layout_gravity="center_horizontal"
+        android:backgroundTint="#22394A63"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:minWidth="0dp"
+        android:minHeight="0dp"
+        android:paddingLeft="20dp"
+        android:paddingTop="0dp"
+        android:paddingRight="20dp"
+        android:paddingBottom="0dp"
+        android:text="스누즈 (5분)"
+        android:textColor="#FFD5DEEA"
+        android:textSize="14sp"
+        app:cornerRadius="20dp"
+        app:strokeColor="#66FFFFFF"
+        app:strokeWidth="1dp" />
+
+    <!-- v8: 밀어서 기상 완료 슬라이드 — 핸들을 오른쪽으로 80% 이상 밀어야 발동 -->
+    <com.colmir10.sleepbridge.SlideToDismissView
+        android:id="@+id/slideToDismiss"
+        android:layout_width="match_parent"
+        android:layout_height="76dp"
+        android:layout_marginTop="14dp"
+        android:layout_marginBottom="24dp"
+        android:contentDescription="밀어서 기상 완료" />
+</LinearLayout>
